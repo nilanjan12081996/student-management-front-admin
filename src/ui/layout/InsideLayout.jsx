@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react";
+import { Suspense } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
+import Header from "../layout/header";
+import Sidebar from "../layout/Sidebar";
+import { useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
+import { getSubdomain } from "../../Reducer/AuthSlice";
+
+const InsideLayout = () => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const token = sessionStorage.getItem("student_management");
+  const parseToken = token ? JSON.parse(token)?.token : null;
+  const nevigate = useNavigate();
+
+  return (
+    <>
+      <div className="dark:bg-boxdark-2 dark:text-bodydark">
+        {/* <!-- ===== Page Wrapper Start ===== --> */}
+        <div className="lg:flex overflow-hidden pl-5 temp_bg pt-5">
+          {/* <!-- ===== Sidebar Start ===== --> */}
+          <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+          {/* <!-- ===== Sidebar End ===== --> */}
+
+          {/* <!-- ===== Content Area Start ===== --> */}
+          <div className="relative flex flex-1 flex-col mb-24 py-0 mr-6 ml-12">
+            {/* <!-- ===== Header Start ===== --> */}
+            <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+            {/* <!-- ===== Header End ===== --> */}
+
+            {/* <!-- ===== Main Content Start ===== --> */}
+            <main>
+              <div className="mx-auto lg:p-4 md:p-6 2xl:p-0">
+                <Outlet />
+              </div>
+            </main>
+            {/* <!-- ===== Main Content End ===== --> */}
+          </div>
+          {/* <!-- ===== Content Area End ===== --> */}
+        </div>
+        {/* <!-- ===== Page Wrapper End ===== --> */}
+      </div>
+    </>
+  );
+};
+
+export default InsideLayout;
