@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { FaChalkboardTeacher, FaGraduationCap } from "react-icons/fa";
@@ -6,13 +6,25 @@ import { HiOfficeBuilding } from "react-icons/hi";
 import { FiRefreshCw } from "react-icons/fi";
 import {
   dashboardCards,
+  fetchOrganizationApprovalCounts,
+  fetchRegistrationGraph,
+  fetchStudentStatusCounts,
   fetchTeacherStatusCounts,
 } from "../../Reducer/DashBoardSlice";
+import StatusDonutChart from "../../components/StatusDonutChart";
 import TeacherStatusPieChart from "../../components/TeacherStatusPieChart";
+import TopicTrendChart from "../../components/TopicTrendChart";
+
+const PERIOD_SUBTITLES = {
+  weekly: "Weekly Students, Teachers & Organisation registration trend",
+  monthly: "Monthly Students, Teachers & Organisation registration trend",
+  yearly: "Yearly Students, Teachers & Organisation registration trend",
+};
 
 const Dashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [graphPeriod, setGraphPeriod] = useState("weekly");
 
   const {
     counts,
@@ -20,14 +32,27 @@ const Dashboard = () => {
     loading,
     error,
     message,
+    registrationGraphByPeriod,
+    registrationGraphLoading,
+    registrationGraphError,
     teacherStatus,
     teacherStatusLoading,
+    studentStatus,
+    studentStatusLoading,
+    organizationApproval,
+    organizationApprovalLoading,
   } = useSelector((state) => state?.dash || {});
 
   useEffect(() => {
     dispatch(dashboardCards());
     dispatch(fetchTeacherStatusCounts());
+    dispatch(fetchStudentStatusCounts());
+    dispatch(fetchOrganizationApprovalCounts());
   }, [dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchRegistrationGraph(graphPeriod));
+  }, [dispatch, graphPeriod]);
 
   const totalStudents =
     counts?.totalStudents ??
@@ -90,7 +115,10 @@ const Dashboard = () => {
               type="button"
               onClick={() => {
                 dispatch(dashboardCards());
+                dispatch(fetchRegistrationGraph(graphPeriod));
                 dispatch(fetchTeacherStatusCounts());
+                dispatch(fetchStudentStatusCounts());
+                dispatch(fetchOrganizationApprovalCounts());
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-100 transition-colors"
             >
@@ -140,14 +168,45 @@ const Dashboard = () => {
           ))}
         </div>
 
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 xl:col-span-4">
-            <TeacherStatusPieChart
-              activeCount={teacherStatus?.active ?? 0}
-              inactiveCount={teacherStatus?.inactive ?? 0}
-              loading={teacherStatusLoading}
-            />
-          </div>
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <StatusDonutChart
+            title="Students Status"
+            subtitle="Active vs Inactive Students"
+            entityLabel="Students"
+            emptyLabel="No students"
+            activeCount={studentStatus?.active ?? 0}
+            inactiveCount={studentStatus?.inactive ?? 0}
+            loading={studentStatusLoading}
+          />
+          <TeacherStatusPieChart
+            activeCount={teacherStatus?.active ?? 0}
+            inactiveCount={teacherStatus?.inactive ?? 0}
+            loading={teacherStatusLoading}
+          />
+          <StatusDonutChart
+            title="Organisation Approval"
+            subtitle="Admin Approved vs Pending Approval"
+            entityLabel="Organisations"
+            emptyLabel="No organisations"
+            primaryLabel="Approved"
+            secondaryLabel="Pending"
+            primaryCount={organizationApproval?.approved ?? 0}
+            secondaryCount={organizationApproval?.pending ?? 0}
+            loading={organizationApprovalLoading}
+          />
+        </div>
+
+        <div className="mt-6">
+          <TopicTrendChart
+            title="Registrations Overview"
+            subtitle={PERIOD_SUBTITLES[graphPeriod]}
+            data={registrationGraphByPeriod?.[graphPeriod] || []}
+            loading={registrationGraphLoading}
+            error={registrationGraphError}
+            period={graphPeriod}
+            onPeriodChange={setGraphPeriod}
+            onRetry={() => dispatch(fetchRegistrationGraph(graphPeriod))}
+          />
         </div>
       </div>
     </div>
